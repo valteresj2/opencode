@@ -296,6 +296,26 @@ const signIns: ReadonlyArray<{
       }),
   },
   {
+    // Some authorization servers send `error_description=` with nothing in it.
+    name: "reports the provider's error when its description is empty",
+    run: (server) =>
+      Effect.gen(function* () {
+        const denied = (back: URL) => {
+          back.searchParams.delete("code")
+          back.searchParams.set("error", "access_denied")
+          back.searchParams.set("error_description", "")
+          return back
+        }
+        const loopback = yield* signIn(server.url, { client_id: "client" })
+        const response = yield* Effect.promise(() => fetch(denied(loopback.redirect())))
+        expect((yield* Effect.flip(loopback.authorization.callback)).message).toBe("access_denied")
+        expect(yield* Effect.promise(() => response.text())).toContain("Authorization cancelled")
+        const pasted = yield* signIn(server.url, { client_id: "client" })
+        yield* pasted.authorization.submit(denied(pasted.redirect()).href)
+        expect((yield* Effect.flip(pasted.authorization.callback)).message).toBe("access_denied")
+      }),
+  },
+  {
     name: "shows a rejected token exchange on the callback page",
     run: (server) =>
       Effect.gen(function* () {
