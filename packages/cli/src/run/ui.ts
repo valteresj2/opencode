@@ -7,11 +7,12 @@ export const Style = {
   TEXT_DANGER_BOLD: "\x1b[91m\x1b[1m",
 }
 
+let blank = false
+
 export function println(...message: string[]) {
+  blank = false
   process.stderr.write(message.join(" ") + EOL)
 }
-
-let blank = false
 
 export function empty() {
   if (blank) return
